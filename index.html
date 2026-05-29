@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>⚔️ Mini RPG - by Jarvis</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>">
+    <style>
+        :root {
+            --bg: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            --container-bg: rgba(255,255,255,0.06);
+            --container-border: rgba(255,255,255,0.1);
+            --text: #e0e0e0;
+            --text-bright: #fff;
+            --text-secondary: rgba(255,255,255,0.5);
+            --hp-bar: #ff4757;
+            --hp-bg: rgba(255,255,255,0.1);
+            --xp-bar: #2ed573;
+            --btn-bg: linear-gradient(135deg, #667eea, #764ba2);
+            --btn-hover: linear-gradient(135deg, #7c8cf0, #8c5cc0);
+            --card-bg: rgba(255,255,255,0.05);
+            --card-border: rgba(255,255,255,0.08);
+            --rarity-common: #aaa;
+            --rarity-uncommon: #2ed573;
+            --rarity-rare: #3498db;
+            --rarity-epic: #9b59b6;
+            --rarity-legendary: #f39c12;
+            --shadow: 0 20px 40px rgba(0,0,0,0.5);
+            --log-bg: rgba(0,0,0,0.3);
+            --damage-color: #ff4757;
+            --heal-color: #2ed573;
+            --gold-color: #f1c40f;
+        }
+        [data-theme="light"] {
+            --bg: linear-gradient(135deg, #e8d5b7, #d4b896);
+            --container-bg: rgba(255,255,255,0.85);
+            --container-border: rgba(0,0,0,0.1);
+            --text: #2c3e50;
+            --text-bright: #1a1a2e;
+            --text-secondary: rgba(0,0,0,0.45);
+            --hp-bar: #e74c3c;
+            --hp-bg: rgba(0,0,0,0.08);
+            --xp-bar: #27ae60;
+            --btn-bg: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            --btn-hover: linear-gradient(135deg, #7c6cf0, #b2abfe);
+            --card-bg: rgba(0,0,0,0.04);
+            --card-border: rgba(0,0,0,0.08);
+            --shadow: 0 20px 40px rgba(0,0,0,0.12);
+            --log-bg: rgba(0,0,0,0.05);
+            --damage-color: #c0392b;
+            --heal-color: #27ae60;
+            --gold-color: #d4a017;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 16px;
+            color: var(--text);
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .game-container {
+            background: var(--container-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 24px;
+            max-width: 600px;
+            width: 100%;
+            border: 1px solid var(--container-border);
+            box-shadow: var(--shadow);
+            transition: all 0.3s;
+            max-height: 95vh;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .header h1 { font-size: 1.4rem; }
+        .header-actions { display: flex; gap: 8px; }
+
+        .theme-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--container-border);
+            border-radius: 10px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: all 0.2s;
+        }
+        .theme-btn:hover { transform: scale(1.05); }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 16px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            margin-bottom: 12px;
+            border: 1px solid var(--card-border);
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+        .stat-item .label { color: var(--text-secondary); }
+        .stat-item .value { font-weight: 600; }
+        .stat-gold .value { color: var(--gold-color); }
+
+        .bar-container {
+            grid-column: 1 / -1;
+            margin: 4px 0 2px;
+        }
+        .bar-row { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 2px; }
+        .bar {
+            height: 8px;
+            background: var(--hp-bg);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+        .bar-fill.hp { background: var(--hp-bar); }
+        .bar-fill.xp { background: var(--xp-bar); }
+
+        .floor-badge {
+            text-align: center;
+            font-size: 0.85rem;
+            padding: 6px;
+            background: var(--card-bg);
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border: 1px solid var(--card-border);
+            color: var(--text-secondary);
+        }
+        .floor-badge strong { color: var(--text-bright); }
+
+        .event-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .event-card .event-icon { font-size: 2.5rem; margin-bottom: 8px; }
+        .event-card .event-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-bright);
+        }
+        .event-card .event-desc {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        .event-card .event-desc .dmg { color: var(--damage-color); font-weight: 600; }
+        .event-card .event-desc .heal { color: var(--heal-color); font-weight: 600; }
+        .event-card .event-desc .gold { color: var(--gold-color); font-weight: 600; }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .btn {
+            background: var(--btn-bg);
+            border: none;
+            color: #fff;
+            padding: 10px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: transform 0.15s, box-shadow 0.15s;
+            flex: 1;
+            min-width: 100px;
+            text-align: center;
+        }
+        .btn:hover { background: var(--btn-hover); transform: scale(1.02); }
+        .btn:active { transform: scale(0.97); }
+
+        .btn-secondary {
+            background: var(--card-bg);
+            border: 1px solid var(--container-border);
+            color: var(--text);
+            min-width: auto;
+            flex: 0 1 auto;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+        }
+        .btn-secondary:hover { background: var(--card-border); }
+        .btn-danger { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .btn-danger:hover { background: linear-gradient(135deg, #ff6b6b, #e74c3c); }
+        .btn-success { background: linear-gradient(135deg, #27ae60, #2ecc71); }
+        .btn-success:hover { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+        .btn-gold { background: linear-gradient(135deg, #f39c12, #e67e22); }
+        .btn-gold:hover { background: linear-gradient(135deg, #f1c40f, #f39c12); }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .log-box {
+            background: var(--log-bg);
+            border-radius: 12px;
+            padding: 12px;
+            max-height: 120px;
+            overflow-y: auto;
+            margin-top: 12px;
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+        .log-box .log-entry { opacity: 0.8; }
+        .log-box .log-entry:first-child { opacity: 1; font-weight: 500; }
+        .log-dmg { color: var(--damage-color); }
+        .log-heal { color: var(--heal-color); }
+        .log-gold { color: var(--gold-color); }
+
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .inv-item {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 0.85rem;
+        }
+        .inv-item .inv-name { font-weight: 600; }
+        .inv-item .inv-desc { font-size: 0.75rem; color: var(--text-secondary); }
+
+        .rarity-common { border-left: 3px solid var(--rarity-common); }
+        .rarity-uncommon { border-left: 3px solid var(--rarity-uncommon); }
+        .rarity-rare { border-left: 3px solid var(--rarity-rare); }
+        .rarity-epic { border-left: 3px solid var(--rarity-epic); }
+        .rarity-legendary { border-left: 3px solid var(--rarity-legendary); }
+
+        .footer-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            justify-content: center;
+        }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--container-border); border-radius: 2px; }
+
+        @media (max-width: 400px) {
+            .game-container { padding: 16px; }
+            .stats-bar { grid-template-columns: 1fr; padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>⚔️ Mini RPG</h1>
+            <div class="header-actions">
+                <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-bar" id="statsBar">
+            <div class="stat-item"><span class="label">❤️ PV</span><span class="value" id="hpDisplay">100/100</span></div>
+            <div class="stat-item"><span class="label">⚔️ Attaque</span><span class="value" id="atkDisplay">10</span></div>
+            <div class="stat-item"><span class="label">🛡️ Défense</span><span class="value" id="defDisplay">5</span></div>
+            <div class="stat-item stat-gold"><span class="label">💰 Or</span><span class="value" id="goldDisplay">0</span></div>
+            <div class="stat-item"><span class="label">⬆️ Niveau</span><span class="value" id="lvlDisplay">1</span></div>
+            <div class="stat-item"><span class="label">🗡️ Arme</span><span class="value" id="weaponDisplay">Poings</span></div>
+            <div class="bar-container">
+                <div class="bar-row"><span>HP</span><span id="hpPct">100%</span></div>
+                <div class="bar"><div class="bar-fill hp" id="hpBar" style="width:100%"></div></div>
+            </div>
+            <div class="bar-container">
+                <div class="bar-row"><span>XP</span><span id="xpDisplay">0/30</span></div>
+                <div class="bar"><div class="bar-fill xp" id="xpBar" style="width:0%"></div></div>
+            </div>
+        </div>
+
+        <!-- Floor -->
+        <div class="floor-badge" id="floorDisplay">🏚️ Sous-sol 1</div>
+
+        <!-- Event / Combat card -->
+        <div id="mainContent"></div>
+
+        <!-- Inventory (collapsible) -->
+        <div id="inventorySection" style="display:none"></div>
+
+        <!-- Log -->
+        <div class="log-box" id="logBox"></div>
+
+        <!-- Footer -->
+        <div class="footer-actions" id="footerActions">
+            <button class="btn btn-secondary" onclick="saveGame()">💾 Sauvegarder</button>
+            <button class="btn btn-secondary" onclick="if(confirm('Supprimer la sauvegarde ?')) deleteSave()">🗑️</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== THEME ====================
+        let themeState = localStorage.getItem('rpgTheme') || 'system';
+        function getSystemTheme() { return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
+        function applyTheme(t) {
+            const html = document.documentElement, btn = document.getElementById('themeBtn');
+            if (t === 'system') {
+                const e = getSystemTheme();
+                html.setAttribute('data-theme', e);
+                btn.textContent = '🌓';
+            } else {
+                html.setAttribute('data-theme', t);
+                btn.textContent = t === 'dark' ? '🌙' : '☀️';
+            }
+        }
+        function toggleTheme() {
+            if (themeState === 'system') themeState = 'dark';
+            else if (themeState === 'dark') themeState = 'light';
+            else themeState = 'system';
+            localStorage.setItem('rpgTheme', themeState);
+            applyTheme(themeState);
+        }
+        window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+            if (themeState === 'system') applyTheme('system');
+        });
+
+        // ==================== GAME DATA ====================
+        const WEAPONS = [
+            { name: 'Poings', atk: 0, rarity: 'common' },
+            { name: 'Bâton en bois', atk: 3, rarity: 'common' },
+            { name: 'Épée rouillée', atk: 5, rarity: 'common' },
+            { name: 'Hache de guerre', atk: 8, rarity: 'uncommon' },
+            { name: 'Épée longue', atk: 12, rarity: 'uncommon' },
+            { name: 'Lame enchantée', atk: 18, rarity: 'rare' },
+            { name: 'Épée du chaos', atk: 25, rarity: 'epic' },
+            { name: 'Excalibur', atk: 40, rarity: 'legendary' },
+        ];
+
+        const ARMORS = [
+            { name: 'Tunique en lambeaux', def: 0, rarity: 'common' },
+            { name: 'Armure en cuir', def: 3, rarity: 'common' },
+            { name: 'Cotte de mailles', def: 6, rarity: 'uncommon' },
+            { name: 'Armure en plaques', def: 10, rarity: 'rare' },
+            { name: 'Armure runique', def: 16, rarity: 'epic' },
+            { name: 'Carapace divine', def: 25, rarity: 'legendary' },
+        ];
+
+        const XP_TABLE = [30, 80, 160, 300, 500, 800, 1200, 1800, 2600, 4000];
+
+        const MONSTERS = [
+            // Floor 1-3
+            { name: '🐀 Rat géant', hp: 20, atk: 4, def: 1, gold: 5, xp: 10, minFloor: 1 },
+            { name: '🦎 Lézard des ombres', hp: 30, atk: 6, def: 2, gold: 8, xp: 15, minFloor: 1 },
+            { name: '🕷️ Araignée velue', hp: 25, atk: 7, def: 1, gold: 6, xp: 12, minFloor: 2 },
+            { name: '💀 Squelette', hp: 40, atk: 8, def: 3, gold: 10, xp: 20, minFloor: 2 },
+            // Floor 3-5
+            { name: '🧟 Zombie', hp: 55, atk: 10, def: 4, gold: 14, xp: 28, minFloor: 3 },
+            { name: '🦇 Chauve-souris géante', hp: 35, atk: 12, def: 2, gold: 12, xp: 22, minFloor: 3 },
+            { name: '👻 Esprit errant', hp: 50, atk: 11, def: 5, gold: 16, xp: 30, minFloor: 4 },
+            { name: '🪦 Golem de pierre', hp: 80, atk: 14, def: 8, gold: 20, xp: 40, minFloor: 4 },
+            // Floor 5-7
+            { name: '🐉 Dragonnet', hp: 100, atk: 18, def: 7, gold: 30, xp: 55, minFloor: 5 },
+            { name: '🧙‍♂️ Mage noir', hp: 70, atk: 22, def: 5, gold: 35, xp: 50, minFloor: 5 },
+            { name: '🐺 Loup-garou', hp: 120, atk: 20, def: 10, gold: 40, xp: 65, minFloor: 6 },
+            { name: '👹 Ogre', hp: 150, atk: 25, def: 12, gold: 50, xp: 80, minFloor: 6 },
+            // Floor 8-10
+            { name: '🧊 Golem de glace', hp: 200, atk: 28, def: 18, gold: 65, xp: 100, minFloor: 7 },
+            { name: '🔥 Salamandre', hp: 180, atk: 32, def: 12, gold: 70, xp: 110, minFloor: 8 },
+            { name: '☠️ Chevalier noir', hp: 250, atk: 35, def: 20, gold: 90, xp: 140, minFloor: 8 },
+            // Boss
+            { name: '👑 Roi Démon', hp: 300, atk: 40, def: 25, gold: 200, xp: 300, minFloor: 10, boss: true },
+        ];
+
+        const EVENTS = [
+            { type: 'chest', icon: '📦', title: 'Un coffre !', desc: 'Tu trouves un coffre abandonné.' },
+            { type: 'spring', icon: '💧', title: 'Source magique', desc: 'Une source aux eaux scintillantes.' },
+            { type: 'trader', icon: '🧳', title: 'Marchand ambulant', desc: 'Un marchand propose ses services.' },
+            { type: 'trap', icon: '⚠️', title: 'Piège !', desc: 'Tu actives un piège !' },
+            { type: 'shrine', icon: '🕯️', title: 'Autel mystérieux', desc: 'Un autel ancien émet une lueur.' },
+        ];
+
+        // ==================== GAME STATE ====================
+        let player, floor, log, state;
+
+        function newGame() {
+            player = {
+                maxHp: 100,
+                hp: 100,
+                atk: 10,
+                def: 5,
+                gold: 0,
+                level: 1,
+                xp: 0,
+                weapon: 0,  // index in WEAPONS
+                armor: 0,   // index in ARMORS
+                potions: 3,
+                inventory: [],
+            };
+            floor = 1;
+            log = [];
+            state = 'explore'; // explore | combat | reward | shop | gameover | victory
+            nextFloor();
+        }
+
+        function getAtk() { return player.atk + WEAPONS[player.weapon].atk; }
+        function getDef() { return player.def + ARMORS[player.armor].def; }
+
+        function getXpToNext() {
+            const idx = player.level - 1;
+            return idx < XP_TABLE.length ? XP_TABLE[idx] : XP_TABLE[XP_TABLE.length - 1] * (idx - XP_TABLE.length + 2);
+        }
+
+        function addXp(amount) {
+            player.xp += amount;
+            const needed = getXpToNext();
+            while (player.xp >= needed) {
+                player.xp -= needed;
+                player.level++;
+                player.maxHp += 20;
+                player.hp = Math.min(player.hp + 20, player.maxHp);
+                player.atk += 3;
+                player.def += 2;
+                player.potions += 1;
+                addLog(`⬆️ Niveau ${player.level} ! PV +20, ATK +3, DEF +2, +1 potion`, 'heal');
+            }
+        }
+
+        function addLog(text, cls) {
+            log.unshift({ text, cls: cls || '' });
+            if (log.length > 50) log.pop();
+            renderLog();
+        }
+
+        // ==================== FLOOR EVENTS ====================
+        function nextFloor() {
+            floor++;
+            state = 'explore';
+            addLog(`🏚️ Tu descends au sous-sol ${floor}...`, '');
+            render();
+        }
+
+        function explore() {
+            if (state !== 'explore') return;
+            const r = Math.random();
+
+            // Boss every 5 floors
+            if (floor % 5 === 0 && floor > 0) {
+                const boss = MONSTERS.find(m => m.boss);
+                startCombat({ ...boss, name: '👑 ' + boss.name });
+                return;
+            }
+
+            // Random encounter: 40% monster, 20% treasure, 12% spring, 12% trap, 8% trader, 8% shrine
+            if (r < 0.40) {
+                const mobs = MONSTERS.filter(m => m.minFloor <= floor && !m.boss);
+                const monster = mobs[Math.floor(Math.random() * mobs.length)];
+                if (r < 0.10 && floor > 2) {
+                    // Rare: elite version
+                    monster.hp = Math.floor(monster.hp * 2.5);
+                    monster.atk = Math.floor(monster.atk * 1.5);
+                    monster.def = Math.floor(monster.def * 1.5);
+                    monster.gold *= 3;
+                    monster.xp *= 3;
+                    monster.name = '⭐ Élite ' + monster.name;
+                }
+                startCombat({ ...monster });
+            } else if (r < 0.60) {
+                showChest();
+            } else if (r < 0.72) {
+                showSpring();
+            } else if (r < 0.84) {
+                showTrap();
+            } else if (r < 0.92) {
+                showTrader();
+            } else {
+                showShrine();
+            }
+        }
+
+        // ==================== COMBAT ====================
+        let combat = null;
+
+        function startCombat(monster) {
+            state = 'combat';
+            combat = { monster, turn: 0 };
+            addLog(`⚔️ ${monster.name} apparaît ! (HP:${monster.hp} ATK:${monster.atk} DEF:${monster.def})`, 'dmg');
+            render();
+        }
+
+        function combatAction(action) {
+            if (state !== 'combat' || !combat) return;
+            const m = combat.monster;
+
+            if (action === 'attack') {
+                const dmg = Math.max(1, getAtk() - m.def + Math.floor(Math.random() * 5));
+                m.hp -= dmg;
+                addLog(`🗡️ Tu infliges ${dmg} dégâts à ${m.name}`, 'dmg');
+
+                if (m.hp <= 0) {
+                    const goldBonus = Math.floor(m.gold * (0.8 + Math.random() * 0.4));
+                    player.gold += goldBonus;
+                    addXp(m.xp);
+                    addLog(`💀 ${m.name} vaincu ! +${goldBonus}💰 +${m.xp}XP`, 'gold');
+                    if (m.boss) {
+                        addLog('🎉 BOSS VAINCU ! Tu descends plus profond...', 'heal');
+                    }
+                    state = 'reward';
+                    combat = null;
+                    render();
+                    return;
+                }
+            } else if (action === 'potion') {
+                if (player.potions <= 0) return;
+                player.potions--;
+                const heal = Math.floor(player.maxHp * 0.35);
+                player.hp = Math.min(player.maxHp, player.hp + heal);
+                addLog(`💚 Tu bois une potion : +${heal} PV`, 'heal');
+            } else if (action === 'flee') {
+                if (Math.random() < 0.4 + player.level * 0.02) {
+                    addLog('🏃 Fuite réussie !', '');
+                    state = 'explore';
+                    combat = null;
+                    render();
+                    return;
+                } else {
+                    addLog('❌ Fuite échouée !', 'dmg');
+                }
+            }
+
+            // Monster attack
+            const mdmg = Math.max(1, m.atk - getDef() + Math.floor(Math.random() * 3));
+            player.hp -= mdmg;
+            addLog(`💥 ${m.name} t'inflige ${mdmg} dégâts`, 'dmg');
+
+            if (player.hp <= 0) {
+                player.hp = 0;
+                state = 'gameover';
+                addLog('💀 Tu es mort...', 'dmg');
+                render();
+                return;
+            }
+
+            render();
+        }
+
+        // ==================== OTHER EVENTS ====================
+        function showChest() {
+            state = 'reward';
+            const r = Math.random();
+            if (r < 0.35) {
+                const gold = Math.floor(10 + floor * 5 + Math.random() * 30);
+                player.gold += gold;
+                addLog(`📦 Coffre : +${gold}💰`, 'gold');
+            } else if (r < 0.55) {
+                const potions = 1 + Math.floor(Math.random() * 2);
+                player.potions += potions;
+                addLog(`📦 Coffre : +${potions}🧪 potion(s)`, 'heal');
+            } else if (r < 0.75) {
+                player.potions += 1;
+                const gold = Math.floor(5 + Math.random() * 15);
+                player.gold += gold;
+                addLog(`📦 Coffre : +1🧪 +${gold}💰`, 'gold');
+            } else {
+                // New weapon or armor
+                const isWeapon = Math.random() < 0.5;
+                if (isWeapon) {
+                    const maxIdx = Math.min(player.weapon + 1 + Math.floor(floor / 3), WEAPONS.length - 1);
+                    const idx = Math.min(player.weapon + 1 + Math.floor(Math.random() * 2), maxIdx);
+                    if (idx > player.weapon) {
+                        player.weapon = idx;
+                        addLog(`📦 Nouvelle arme : ${WEAPONS[idx].name} ! (ATK +${WEAPONS[idx].atk})`, 'heal');
+                    } else {
+                        const gold = Math.floor(15 + Math.random() * 30);
+                        player.gold += gold;
+                        addLog(`📦 Coffre : +${gold}💰 (arme pas mieux)`, 'gold');
+                    }
+                } else {
+                    const maxIdx = Math.min(player.armor + 1 + Math.floor(floor / 3), ARMORS.length - 1);
+                    const idx = Math.min(player.armor + 1 + Math.floor(Math.random() * 2), maxIdx);
+                    if (idx > player.armor) {
+                        player.armor = idx;
+                        addLog(`📦 Nouvelle armure : ${ARMORS[idx].name} ! (DEF +${ARMORS[idx].def})`, 'heal');
+                    } else {
+                        const gold = Math.floor(15 + Math.random() * 30);
+                        player.gold += gold;
+                        addLog(`📦 Coffre : +${gold}💰 (armure pas mieux)`, 'gold');
+                    }
+                }
+            }
+            render();
+        }
+
+        function showSpring() {
+            state = 'reward';
+            const heal = Math.floor(player.maxHp * (0.3 + Math.random() * 0.3));
+            player.hp = Math.min(player.maxHp, player.hp + heal);
+            addLog(`💧 Source : +${heal} PV`, 'heal');
+            render();
+        }
+
+        function showTrap() {
+            state = 'reward';
+            const dmg = Math.floor(5 + floor * 2 + Math.random() * 10);
+            player.hp = Math.max(0, player.hp - dmg);
+            addLog(`⚠️ Piège : -${dmg} PV`, 'dmg');
+            if (player.hp <= 0) {
+                state = 'gameover';
+                addLog('💀 Tu es mort...', 'dmg');
+            }
+            render();
+        }
+
+        function showTrader() {
+            state = 'shop';
+            render();
+        }
+
+        function buyFromTrader(item) {
+            if (state !== 'shop') return;
+            const items = generateShopItems();
+            if (item < 0 || item >= items.length) return;
+            const it = items[item];
+            if (player.gold < it.cost) return;
+            player.gold -= it.cost;
+            if (it.type === 'weapon' && it.index > player.weapon) {
+                player.weapon = it.index;
+                addLog(`🧳 Acheté : ${it.name}`, 'heal');
+            } else if (it.type === 'armor' && it.index > player.armor) {
+                player.armor = it.index;
+                addLog(`🧳 Acheté : ${it.name}`, 'heal');
+            } else if (it.type === 'potion') {
+                player.potions += it.amount || 1;
+                addLog(`🧳 Acheté : ${it.name}`, 'heal');
+            }
+            render();
+        }
+
+        function generateShopItems() {
+            const items = [];
+            // Weapon
+            const maxW = Math.min(player.weapon + 1 + Math.floor(floor / 3), WEAPONS.length - 1);
+            if (maxW > player.weapon) {
+                const idx = Math.min(player.weapon + 1 + Math.floor(Math.random() * 2), maxW);
+                items.push({ type: 'weapon', index: idx, name: WEAPONS[idx].name, atk: WEAPONS[idx].atk, cost: 60 + idx * 40, rarity: WEAPONS[idx].rarity });
+            }
+            // Armor
+            const maxA = Math.min(player.armor + 1 + Math.floor(floor / 3), ARMORS.length - 1);
+            if (maxA > player.armor) {
+                const idx = Math.min(player.armor + 1 + Math.floor(Math.random() * 2), maxA);
+                items.push({ type: 'armor', index: idx, name: ARMORS[idx].name, def: ARMORS[idx].def, cost: 50 + idx * 35, rarity: ARMORS[idx].rarity });
+            }
+            // Potions
+            items.push({ type: 'potion', name: '🧪 Potion de soin', cost: 20, amount: 1 });
+            items.push({ type: 'potion', name: '🎒 Lot de 3 potions', cost: 45, amount: 3 });
+            return items;
+        }
+
+        function showShrine() {
+            state = 'reward';
+            const r = Math.random();
+            if (r < 0.5) {
+                const bonus = Math.floor(5 + floor * 2);
+                player.maxHp += bonus;
+                player.hp += bonus;
+                addLog(`🕯️ Autel : +${bonus} PV max !`, 'heal');
+            } else {
+                const bonus = Math.floor(1 + floor / 3);
+                player.atk += bonus;
+                player.def += bonus;
+                addLog(`🕯️ Autel : ATK +${bonus}, DEF +${bonus} !`, 'heal');
+            }
+            render();
+        }
+
+        function continueExploring() {
+            if (state === 'gameover') return;
+            nextFloor();
+        }
+
+        // ==================== RENDER ====================
+        function render() {
+            // Stats
+            document.getElementById('hpDisplay').textContent = `${player.hp}/${player.maxHp}`;
+            document.getElementById('hpPct').textContent = Math.floor(player.hp / player.maxHp * 100) + '%';
+            document.getElementById('hpBar').style.width = (player.hp / player.maxHp * 100) + '%';
+            document.getElementById('atkDisplay').textContent = getAtk();
+            document.getElementById('defDisplay').textContent = getDef();
+            document.getElementById('goldDisplay').textContent = player.gold;
+            document.getElementById('lvlDisplay').textContent = player.level;
+            document.getElementById('weaponDisplay').textContent = WEAPONS[player.weapon].name;
+            document.getElementById('xpDisplay').textContent = `${player.xp}/${getXpToNext()}`;
+            document.getElementById('xpBar').style.width = (player.xp / getXpToNext() * 100) + '%';
+            document.getElementById('floorDisplay').innerHTML = `🏚️ Sous-sol ${floor}`;
+
+            const main = document.getElementById('mainContent');
+            let html = '';
+
+            if (state === 'gameover') {
+                html = `<div class="event-card">
+                    <div class="event-icon">💀</div>
+                    <div class="event-title">Tu es mort...</div>
+                    <div class="event-desc">Sous-sol ${floor} · Niveau ${player.level}</div>
+                    <div style="margin-top:12px">
+                        <button class="btn" onclick="newGame()">🔄 Nouvelle partie</button>
+                    </div>
+                </div>`;
+            } else if (state === 'combat' && combat) {
+                const m = combat.monster;
+                hpPct = Math.max(0, m.hp / (m.hp + m.def + m.atk) * 100 + 50);
+                const mHp = m.name.includes('Élite') ? m.hp : m.hp;
+                const mMax = m.hp + m.def * 2;
+                const mPct = Math.max(0, m.hp / (m.hp + 50) * 100);
+
+                html = `<div class="event-card">
+                    <div class="event-icon">⚔️</div>
+                    <div class="event-title">${m.name}</div>
+                    <div class="event-desc">
+                        HP: ${Math.max(0, m.hp)} | ATK: ${m.atk} | DEF: ${m.def}
+                    </div>
+                    <div class="bar" style="margin:8px 0;width:100%">
+                        <div class="bar-fill hp" style="width:${mPct}%;transition:width 0.3s"></div>
+                    </div>
+                    <div class="action-buttons" style="margin-top:12px">
+                        <button class="btn" onclick="combatAction('attack')">🗡️ Attaquer</button>
+                        <button class="btn btn-success" onclick="combatAction('potion')" ${player.potions <= 0 ? 'disabled' : ''}>🧪 Potion (${player.potions})</button>
+                        <button class="btn btn-secondary" onclick="combatAction('flee')">🏃 Fuir</button>
+                    </div>
+                </div>`;
+            } else if (state === 'shop') {
+                const items = generateShopItems();
+                let shopHtml = items.map((it, i) => {
+                    const btn = player.gold >= it.cost ? '' : ' disabled';
+                    let desc = '';
+                    if (it.type === 'weapon') desc = `ATK +${it.atk} | 🫵 ${it.cost}💰`;
+                    else if (it.type === 'armor') desc = `DEF +${it.def} | 🫵 ${it.cost}💰`;
+                    else desc = `🫵 ${it.cost}💰`;
+                    return `<div class="inv-item rarity-${it.rarity || 'common'}">
+                        <div class="inv-name">${it.name}</div>
+                        <div class="inv-desc">${desc}</div>
+                        <button class="btn btn-gold" style="margin-top:6px;padding:6px 12px;font-size:0.8rem" onclick="buyFromTrader(${i})"${btn}>Acheter</button>
+                    </div>`;
+                }).join('');
+                if (!shopHtml) shopHtml = '<div style="color:var(--text-secondary)">Rien à vendre...</div>';
+
+                html = `<div class="event-card">
+                    <div class="event-icon">🧳</div>
+                    <div class="event-title">Marchand ambulant</div>
+                    <div class="event-desc">💰 ${player.gold} pièces d'or</div>
+                    <div class="inventory-grid" style="margin-top:12px">${shopHtml}</div>
+                    <button class="btn btn-secondary" style="margin-top:8px" onclick="state='reward';render();">Continuer</button>
+                </div>`;
+            } else if (state === 'reward') {
+                html = `<div class="event-card">
+                    <div class="event-icon">➡️</div>
+                    <div class="event-title">Prêt à continuer ?</div>
+                    <div class="event-desc">Tu es au sous-sol ${floor}.</div>
+                    <div class="action-buttons" style="margin-top:12px">
+                        <button class="btn" onclick="nextFloor()">🏚️ Descendre</button>
+                    </div>
+                </div>`;
+            } else {
+                // explore
+                html = `<div class="event-card">
+                    <div class="event-icon">🔦</div>
+                    <div class="event-title">Sous-sol ${floor}</div>
+                    <div class="event-desc">Un couloir sombre s'étend devant toi...</div>
+                    <div class="action-buttons" style="margin-top:12px">
+                        <button class="btn" onclick="explore()">🚶 Explorer</button>
+                    </div>
+                </div>`;
+            }
+
+            main.innerHTML = html;
+
+            // Inventory / Potions
+            const invSection = document.getElementById('inventorySection');
+            let invHtml = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+                <span style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;padding:6px 12px;font-size:0.85rem">
+                    🧪 Potions: ${player.potions}
+                </span>
+                <span style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;padding:6px 12px;font-size:0.85rem">
+                    🗡️ ${WEAPONS[player.weapon].name} (ATK +${WEAPONS[player.weapon].atk})
+                </span>
+                <span style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;padding:6px 12px;font-size:0.85rem">
+                    🛡️ ${ARMORS[player.armor].name} (DEF +${ARMORS[player.armor].def})
+                </span>
+            </div>`;
+            invSection.innerHTML = invHtml;
+        }
+
+        function renderLog() {
+            const box = document.getElementById('logBox');
+            box.innerHTML = log.map(l => `<div class="log-entry log-${l.cls}">${l.text}</div>`).join('');
+        }
+
+        // ==================== SAVE / LOAD ====================
+        function saveGame() {
+            const data = { player, floor, log, theme: themeState };
+            localStorage.setItem('jarvisRpg', JSON.stringify(data));
+            addLog('💾 Partie sauvegardée !', 'heal');
+            render();
+        }
+
+        function loadGame() {
+            try {
+                const saved = localStorage.getItem('jarvisRpg');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    player = data.player;
+                    floor = data.floor;
+                    log = data.log || [];
+                    if (data.theme) themeState = data.theme;
+                    state = 'explore';
+                    return true;
+                }
+            } catch(e) {}
+            return false;
+        }
+
+        function deleteSave() {
+            localStorage.removeItem('jarvisRpg');
+            newGame();
+        }
+
+        // ==================== INIT ====================
+        applyTheme(themeState);
+        if (!loadGame()) {
+            newGame();
+        }
+        render();
+    </script>
+</body>
+</html>
